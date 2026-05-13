@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>whisper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='8' fill='%23999'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-soft: #f3efe8;
+    --bg-card: #ffffff;
+    --text: #2a2823;
+    --text-soft: #6b6862;
+    --text-faint: #a8a39a;
+    --border: rgba(0, 0, 0, 0.06);
+    --border-hover: rgba(0, 0, 0, 0.12);
+    --accent: #8a8478;
+    --serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1916;
+      --bg-soft: #232220;
+      --bg-card: #26241f;
+      --text: #e8e4dc;
+      --text-soft: #a8a39a;
+      --text-faint: #6b6862;
+      --border: rgba(255, 255, 255, 0.06);
+      --border-hover: rgba(255, 255, 255, 0.14);
+      --accent: #a8a39a;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
+
+  .room {
+    max-width: 580px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 6rem;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  .title-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .pulse {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.6; }
+  }
+
+  .count {
+    font-size: 12px;
+    color: var(--text-faint);
+    font-style: italic;
+  }
+
+  .tagline {
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--text-faint);
+    font-size: 14px;
+    margin: 0 0 2rem;
+  }
+
+  .composer {
+    background: var(--bg-soft);
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 2.5rem;
+    transition: background 0.3s;
+  }
+
+  textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: var(--serif);
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--text);
+    padding: 0;
+    min-height: 2.5em;
+  }
+
+  textarea::placeholder {
+    color: var(--text-faint);
+    opacity: 0.6;
+    font-style: italic;
+  }
+
+  .composer-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    min-height: 18px;
+  }
+
+  .hint {
+    font-size: 11px;
+    color: var(--text-faint);
+    font-style: italic;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .composer:focus-within .hint { opacity: 0.7; }
+
+  .leave-btn {
+    background: transparent;
+    border: none;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--text-faint);
+    cursor: pointer;
+    font-style: italic;
+    font-family: var(--sans);
+    transition: color 0.2s;
+  }
+
+  .leave-btn:hover { color: var(--text-soft); }
+
+  .shards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .shard {
+    background: var(--bg-card);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    font-family: var(--serif);
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    transition: opacity 0.6s ease, transform 0.6s ease, border-color 0.25s;
+    position: relative;
+  }
+
+  .shard:hover { border-color: var(--border-hover); }
+  .shard:hover .shard-meta { opacity: 1; }
+
+  .shard-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    opacity: 0.3;
+    transition: opacity 0.3s;
+  }
+
+  .shard-time {
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--text-faint);
+    font-style: italic;
+  }
+
+  .release {
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: var(--sans);
+    font-size: 11px;
+    color: var(--text-faint);
+    cursor: pointer;
+    font-style: italic;
+    transition: color 0.2s;
+  }
+
+  .release:hover { color: var(--text-soft); }
+
+  .shard.fading { opacity: 0; transform: translateY(-4px); }
+  .shard.arriving { opacity: 0; transform: translateY(8px); }
+
+  .empty {
+    text-align: center;
+    padding: 3rem 1rem;
+  }
+
+  .empty p {
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--text-faint);
+    font-size: 15px;
+    line-height: 1.8;
+    margin: 0;
+  }
+
+  footer {
+    margin-top: 4rem;
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-faint);
+    font-style: italic;
+    opacity: 0.5;
+  }
+
+  footer a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 0.5px dotted var(--text-faint);
+    cursor: pointer;
+  }
+
+  footer a:hover { color: var(--text-soft); }
+
+  /* a gentle scrollbar */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+  /* selection */
+  ::selection { background: rgba(138, 132, 120, 0.2); }
+</style>
+</head>
+<body>
+
+<div class="room">
+  <header>
+    <div class="title-wrap">
+      <h1>whisper</h1>
+      <span class="pulse" aria-hidden="true"></span>
+    </div>
+    <span class="count" id="count"></span>
+  </header>
+
+  <p class="tagline">a place to leave shards</p>
+
+  <div class="composer">
+    <textarea id="input" placeholder="anything at all..." rows="2" autofocus></textarea>
+    <div class="composer-meta">
+      <span class="hint">enter to leave it • shift+enter for a new line</span>
+      <button class="leave-btn" id="leave">leave it →</button>
+    </div>
+  </div>
+
+  <div class="shards" id="shards"></div>
+
+  <div class="empty" id="empty" style="display:none;">
+    <p>nothing here yet.<br>the room is quiet.</p>
+  </div>
+
+  <footer>
+    <span id="footer-text">your shards live in this browser, on this device</span>
+    &nbsp;·&nbsp;
+    <a id="export">export</a>
+    &nbsp;·&nbsp;
+    <a id="import">import</a>
+  </footer>
+</div>
+
+<input type="file" id="import-file" accept=".json" style="display:none;">
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'whisper.shards.v1';
+  const $ = (id) => document.getElementById(id);
+
+  const shardsEl = $('shards');
+  const inputEl = $('input');
+  const leaveBtnEl = $('leave');
+  const emptyEl = $('empty');
+  const countEl = $('count');
+  const exportEl = $('export');
+  const importEl = $('import');
+  const importFileEl = $('import-file');
+
+  let shards = [];
+
+  const quietWords = [
+    '', 'just one shard', 'a few shards', 'a small handful',
+    'a few gathered', 'a small pile', 'quite a few',
+    'a generous pile', 'a great many'
+  ];
+
+  function quietCount(n) {
+    if (n === 0) return '';
+    if (n === 1) return quietWords[1];
+    if (n <= 3) return quietWords[2];
+    if (n <= 6) return quietWords[3];
+    if (n <= 10) return quietWords[4];
+    if (n <= 20) return quietWords[5];
+    if (n <= 40) return quietWords[6];
+    if (n <= 80) return quietWords[7];
+    return quietWords[8];
+  }
+
+  function timeAgo(ts) {
+    const diff = (Date.now() - ts) / 1000;
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
+    if (diff < 2592000) return Math.floor(diff / 604800) + 'w ago';
+    return 'a while ago';
+  }
+
+  function escapeHtml(s) {
+    const div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) shards = JSON.parse(raw);
+    } catch (e) {
+      shards = [];
+    }
+    render();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(shards));
+    } catch (e) {
+      // quiet failure
+    }
+  }
+
+  function render() {
+    countEl.textContent = quietCount(shards.length);
+
+    if (shards.length === 0) {
+      shardsEl.innerHTML = '';
+      emptyEl.style.display = 'block';
+      return;
+    }
+    emptyEl.style.display = 'none';
+
+    shardsEl.innerHTML = shards.map(s => `
+      <div class="shard" data-id="${s.id}">
+        <div class="shard-text">${escapeHtml(s.text)}</div>
+        <div class="shard-meta">
+          <span class="shard-time">${timeAgo(s.ts)}</span>
+          <button class="release" data-release="${s.id}" aria-label="let this shard go">let it go</button>
+        </div>
+      </div>
+    `).join('');
+
+    shardsEl.querySelectorAll('[data-release]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        release(e.currentTarget.getAttribute('data-release'));
+      });
+    });
+  }
+
+  function leaveShard() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    const shard = {
+      id: 'sh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      text: text,
+      ts: Date.now()
+    };
+    shards.unshift(shard);
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+    save();
+    render();
+
+    const first = shardsEl.firstElementChild;
+    if (first) {
+      first.classList.add('arriving');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => first.classList.remove('arriving'));
+      });
+    }
+  }
+
+  function release(id) {
+    const el = shardsEl.querySelector(`[data-id="${id}"]`);
+    if (el) {
+      el.classList.add('fading');
+      setTimeout(() => {
+        shards = shards.filter(s => s.id !== id);
+        save();
+        render();
+      }, 500);
+    } else {
+      shards = shards.filter(s => s.id !== id);
+      save();
+      render();
+    }
+  }
+
+  // auto-grow textarea
+  inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 300) + 'px';
+  });
+
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      leaveShard();
+    }
+  });
+
+  leaveBtnEl.addEventListener('click', leaveShard);
+
+  // export
+  exportEl.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(shards, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const d = new Date();
+    const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    a.download = 'whisper-shards-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // import
+  importEl.addEventListener('click', () => importFileEl.click());
+
+  importFileEl.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const incoming = JSON.parse(event.target.result);
+        if (!Array.isArray(incoming)) throw new Error('not an array');
+        // merge, dedupe by id
+        const existingIds = new Set(shards.map(s => s.id));
+        const merged = [...shards];
+        incoming.forEach(s => {
+          if (s && s.id && s.text && s.ts && !existingIds.has(s.id)) {
+            merged.push(s);
+          }
+        });
+        merged.sort((a, b) => b.ts - a.ts);
+        shards = merged;
+        save();
+        render();
+      } catch (err) {
+        // quiet failure
+      }
+      importFileEl.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // refresh relative timestamps every minute
+  setInterval(() => {
+    if (shards.length > 0) render();
+  }, 60000);
+
+  load();
+})();
+</script>
+
+</body>
+</html>
